@@ -3,7 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>MERAN · Nettoyage & Conciergerie</title>
+<title>J&amp;E Propreté – Société de nettoyage | Dozulé, Cabourg, Houlgate, Villers, Trouville</title>
+<!-- JE-SEO -->
+<meta name="description" content="J&amp;E Propreté, société de nettoyage professionnel dans le Pays d'Auge et sur la Côte Fleurie : ménage de locations saisonnières, vitrerie, remise en état et gestion du linge à Dozulé, Cabourg, Houlgate, Villers-sur-Mer et Trouville.">
+<meta name="keywords" content="nettoyage, ménage, société de nettoyage, entreprise de nettoyage, ménage location saisonnière, ménage Airbnb, conciergerie, vitrerie, nettoyage vitres, remise en état, nettoyage fin de chantier, gestion du linge, nettoyage moquette, nettoyage canapé, Dozulé, Cabourg, Houlgate, Villers-sur-Mer, Trouville-sur-Mer, Deauville, Blonville-sur-Mer, Dives-sur-Mer, Pays d'Auge, Côte Fleurie, Calvados, Normandie">
+<meta property="og:title" content="J&amp;E Propreté – Société de nettoyage | Pays d'Auge &amp; Côte Fleurie">
+<meta property="og:description" content="J&amp;E Propreté, société de nettoyage professionnel dans le Pays d'Auge et sur la Côte Fleurie : ménage de locations saisonnières, vitrerie, remise en état et gestion du linge à Dozulé, Cabourg, Houlgate, Villers-sur-Mer et Trouville.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta name="geo.region" content="FR-14">
+<meta name="geo.placename" content="Dozulé, Cabourg, Houlgate, Villers-sur-Mer, Trouville">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CleaningService","name":"J&E Propreté","description":"J&E Propreté, société de nettoyage professionnel dans le Pays d'Auge et sur la Côte Fleurie : ménage de locations saisonnières, vitrerie, remise en état et gestion du linge à Dozulé, Cabourg, Houlgate, Villers-sur-Mer et Trouville.","areaServed":["Dozulé","Cabourg","Houlgate","Villers-sur-Mer","Trouville-sur-Mer","Deauville","Blonville-sur-Mer","Pays d'Auge","Côte Fleurie","Calvados"],"address":{"@type":"PostalAddress","addressLocality":"Dozulé","postalCode":"14430","addressRegion":"Normandie","addressCountry":"FR"},"serviceType":["Ménage de locations saisonnières","Vitrerie","Remise en état","Gestion du linge","Nettoyage moquettes et canapés"]}</script>
+
 <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth-compat.js"></script>
@@ -1374,7 +1385,7 @@ render=function(){
     var b=document.createElement('div'); b.className='je-bubbles';
     [[18,8,60],[78,14,38],[8,62,44],[86,58,70],[50,84,30],[30,36,22]].forEach(function(p,i){var s=document.createElement('span');s.style.left=p[0]+'%';s.style.top=p[1]+'%';s.style.width=s.style.height=p[2]+'px';s.style.animationDelay=(i*1.3)+'s';b.appendChild(s);});
     var hero=document.createElement('div'); hero.className='je-hero';
-    hero.innerHTML=(src?'<img class="je-hero-logo" alt="J&E Propreté" src="'+src+'">':'')+'<h1>J&amp;E Propreté</h1><p class="je-tag"><span class="je-sparkle">✦</span>Société de nettoyage professionnel<span class="je-sparkle">✦</span></p><p class="je-zone">Cabourg · Dozulé · Houlgate · Villers-sur-Mer · Trouville</p><div class="je-services"><span>'+ICON.home+'Ménage locations</span><span>'+ICON.window+'Vitrerie</span><span>'+ICON.broom+'Remise en état</span><span>'+ICON.linen+'Gestion du linge</span></div>';
+    hero.innerHTML=(src?'<img class="je-hero-logo" alt="J&E Propreté" src="'+src+'">':'')+'<h1>J&amp;E Propreté</h1><p class="je-tag"><span class="je-sparkle">✦</span>Société de nettoyage professionnel<span class="je-sparkle">✦</span></p><p class="je-zone">Cabourg · Dozulé · Houlgate · Villers-sur-Mer · Trouville</p><p class="je-zone">Pays d’Auge · Côte Fleurie · Calvados</p><div class="je-services"><span>'+ICON.home+'Ménage locations</span><span>'+ICON.window+'Vitrerie</span><span>'+ICON.broom+'Remise en état</span><span>'+ICON.linen+'Gestion du linge</span></div>';
     wrap.insertBefore(b,wrap.firstChild); wrap.insertBefore(hero,card);
     if(card){var t=document.createElement('div');t.className='je-card-title';t.innerHTML=ICON.spray+'Espace équipe';card.insertBefore(t,card.firstChild);var sub=card.querySelector('.login-sub');if(sub)sub.textContent='Connectez-vous pour voir vos ménages du jour';}
     var f=document.createElement('div');f.className='je-foot';f.textContent='© J&E Propreté — Nettoyage & entretien en Normandie';wrap.appendChild(f);
