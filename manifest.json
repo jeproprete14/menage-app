@@ -1,0 +1,17 @@
+{
+  "name": "J&E Propreté",
+  "short_name": "J&E Propreté",
+  "description": "Gestion des ménages J&E Propreté",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#00391e",
+  "theme_color": "#00391e",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

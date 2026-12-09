@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>J&amp;E Propreté – Société de nettoyage | Dozulé, Cabourg, Houlgate, Villers, Trouville</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00391e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="J&amp;E Propreté">
 <!-- JE-SEO -->
 <meta name="description" content="J&amp;E Propreté, société de nettoyage professionnel dans le Pays d'Auge et sur la Côte Fleurie : ménage de locations saisonnières, vitrerie, remise en état et gestion du linge à Dozulé, Cabourg, Houlgate, Villers-sur-Mer et Trouville.">
 <meta name="keywords" content="nettoyage, ménage, société de nettoyage, entreprise de nettoyage, ménage location saisonnière, ménage Airbnb, conciergerie, vitrerie, nettoyage vitres, remise en état, nettoyage fin de chantier, gestion du linge, nettoyage moquette, nettoyage canapé, Dozulé, Cabourg, Houlgate, Villers-sur-Mer, Trouville-sur-Mer, Deauville, Blonville-sur-Mer, Dives-sur-Mer, Pays d'Auge, Côte Fleurie, Calvados, Normandie">
@@ -1394,6 +1402,11 @@ render=function(){
   function start(){decorate();mo.observe(document.body,{childList:true,subtree:true});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 </script>
 </body>
 </html>
