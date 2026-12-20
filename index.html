@@ -1419,5 +1419,20 @@ if ('serviceWorker' in navigator) {
   .role-btn.active{background:linear-gradient(135deg,#129178,#1B6FA8)!important;}
   .primary-btn.clay{background:linear-gradient(135deg,#129178,#1B6FA8)!important;box-shadow:0 6px 16px rgba(27,111,168,.35)!important;}
 </style>
+<script id="je-role-title">
+(function(){
+  function f(){
+    var a=(typeof S!=='undefined'&&S&&S.loginRole==='admin');
+    var t=document.querySelector('.je-card-title');
+    if(t){var last=t.lastChild;var w=a?'Espace administrateur':'Espace équipe';if(last&&last.nodeType===3&&last.nodeValue!==w)last.nodeValue=w;}
+    var s=document.querySelector('.login-card .login-sub');
+    var ws=a?'Connectez-vous pour gérer les ménages et les prestataires':'Connectez-vous pour voir vos ménages du jour';
+    if(s&&s.textContent!==ws)s.textContent=ws;
+  }
+  new MutationObserver(f).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('click',function(){setTimeout(f,0);},true);
+  f();
+})();
+</script>
 </body>
 </html>
