@@ -1122,6 +1122,44 @@ function ljProviderSection(){
 const _ljRenderProvider=renderProvider;
 renderProvider=function(){ ljInit(); return _ljRenderProvider().replace('<div class="content">','<div class="content">'+ljProviderSection()); };
 
+/* ===== Linge de la semaine : écran unique simplifié ===== */
+function lwRange(){ const t=lgToday(); return [t, ljAddDays(t,6)]; }
+function lwList(){ const [a,b]=lwRange(); return ljRange(a,b); }
+async function lwReady(id,v){ try{ await db.collection('tasks').doc(id).update({linenReady:!!v}); }catch(e){ alert('Enregistrement impossible : '+(e.code||e.message)); } }
+async function lwSend(){
+  const prov=(document.getElementById('lwProv')||{}).value; if(!prov){ alert('Choisis le prestataire.'); return; }
+  const [from,to]=lwRange(); const list=lwList().filter(t=>!LG_ITEMS.every(([k])=>!lgNeed(t)[k]));
+  if(!list.length){ alert('Pas de linge à prévoir cette semaine.'); return; }
+  const tot=lgSum(list);
+  const details=list.map(t=>({date:t.date,time:t.time||'',name:ljTaskName(t),guests:t.guests||null,need:lgNeed(t)}));
+  try{ await db.collection('linenJobs').add({providerId:prov,from,to,items:tot,details,note:'',status:'a_faire',createdAt:Date.now()}); }catch(e){ alert('Enregistrement impossible : '+(e.code||e.message)); return; }
+  const txt='Bonjour '+provName(prov)+' 👋\nLinge à préparer du '+ljFmt(from)+' au '+ljFmt(to)+' :\n\n'
+    +LG_ITEMS.filter(([k])=>tot[k]).map(([k,l])=>'• '+tot[k]+' '+l.split(' (')[0].toLowerCase()).join('\n')
+    +'\n\nPar logement :\n'+details.map(d=>'- '+ljFmt(d.date)+' · '+d.name+(d.guests?' ('+d.guests+' pers.)':'')).join('\n')
+    +'\n\nDétails dans l\'appli : '+APP_URL+'\n\nJ&E Propreté';
+  waOpen(prov,txt);
+}
+function lwView(){
+  const list=lwList(); const [from,to]=lwRange();
+  const withLinen=list.filter(t=>!LG_ITEMS.every(([k])=>!lgNeed(t)[k]));
+  const tot=lgSum(list); const ready=withLinen.filter(t=>t.linenReady).length;
+  const provs=[...S.providers].filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
+  let h='<div class="lg-h">🧺 Linge de la semaine</div><p class="lg-note">Du '+shEsc(ljFmt(from))+' au '+shEsc(ljFmt(to))+' · calculé selon le nombre de personnes.</p>';
+  h+='<div class="lg-tot"><div class="lg-row"><b>Total : '+withLinen.length+' ménage(s) avec linge</b><span class="lg-s">'+ready+'/'+withLinen.length+' prêt(s)</span></div><div class="lg-chips">'+lgChips(tot)+'</div></div>';
+  const by={}; list.forEach(t=>(by[t.date]=by[t.date]||[]).push(t));
+  h+=Object.keys(by).map(ds=>'<div class="lg-day">'+new Date(ds+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</div>'+by[ds].map(t=>{
+    const n=lgNeed(t); const none=LG_ITEMS.every(([k])=>!n[k]);
+    return '<div class="lg-card"'+(t.linenReady?' style="opacity:.7"':'')+'><div class="lg-row"><span class="lg-t">'+shEsc(ljTaskName(t))+'</span><span class="lg-s">'+(t.guests?shEsc(t.guests)+' pers.':'pers. ?')+'</span></div>'
+      +'<div class="lg-chips">'+lgChips(n)+'</div>'
+      +(none?'':'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px"'+(t.linenReady?' checked':'')+' onchange="lwReady(\''+t.id+'\',this.checked)"> Linge prêt</label>')
+      +'</div>';
+  }).join('')).join('')||'<div class="lg-empty">Aucun ménage dans les 7 prochains jours.</div>';
+  h+='<div class="lg-card" style="margin-top:14px"><label style="display:block;font-size:13px">Envoyer le linge de la semaine à<select id="lwProv" style="'+LJ_IN+'"><option value="">Choisir le prestataire…</option>'+provs.map(p=>'<option value="'+p.id+'">'+shEsc(p.name)+'</option>').join('')+'</select></label>'
+    +'<button class="lg-btn pri" style="width:100%;margin-top:10px;padding:12px" onclick="lwSend()"'+(withLinen.length?'':' disabled')+'>📲 Envoyer au prestataire</button></div>';
+  return h;
+}
+renderAdminLinen=function(){ lgInit(); ljInit(); return '<div class="lg-wrap">'+(S.lgErr?'<div class="lg-card lg-short">'+shEsc(S.lgErr)+'</div>':'')+lwView()+'</div>'; };
+
 /* ===== Prévenir le prestataire sur WhatsApp (gratuit, message pré-rempli) ===== */
 const APP_URL='https://jeproprete14.github.io/menage-app/';
 function waPhone(raw){
