@@ -1160,6 +1160,16 @@ function lwView(){
 }
 renderAdminLinen=function(){ lgInit(); ljInit(); return '<div class="lg-wrap">'+(S.lgErr?'<div class="lg-card lg-short">'+shEsc(S.lgErr)+'</div>':'')+lwView()+'</div>'; };
 
+/* ===== Linge calculé selon les lits du logement ===== */
+LG_ITEMS.splice(0,1,['parD','Parures lit double'],['parS','Parures lit simple']);
+lgNeed=function(t){
+  const pid=t.propertyId||shMatchProperty(t.propertyName); const p=S.properties.find(x=>x.id===pid)||{};
+  const z={parD:0,parS:0,bain:0,main:0,tapis:0,torchon:0}; if(p.noLinen) return z;
+  const g=Number(t.guests)||0; const d=Number(p.bedsDouble)||0, s=Number(p.bedsSingle)||0;
+  if(d||s){ z.parD=d; z.parS=s; if(p.sofaBed && g>2*d+s) z.parD+=1; } else { z.parD=Math.ceil((g||2)/2); }
+  const n=g||(d||s?2*d+s:2); z.bain=n; z.main=n; z.tapis=1; z.torchon=2; return z;
+};
+
 /* ===== Prévenir le prestataire sur WhatsApp (gratuit, message pré-rempli) ===== */
 const APP_URL='https://jeproprete14.github.io/menage-app/';
 function waPhone(raw){
