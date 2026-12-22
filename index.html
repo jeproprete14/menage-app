@@ -1178,7 +1178,7 @@ lgNeed=function(t){
   const z={parD:0,parS:0,bain:0,main:0,tapis:0,torchon:0}; if(p.noLinen) return z;
   const g=Number(t.guests)||0; const d=Number(p.bedsDouble)||0, s=Number(p.bedsSingle)||0;
   if(d||s){ z.parD=d; z.parS=s; if(p.sofaBed && g>2*d+s) z.parD+=1; } else { z.parD=Math.ceil((g||2)/2); }
-  const n=g||(d||s?2*d+s:2); z.bain=n; z.main=n; z.tapis=1; z.torchon=2; return z;
+  const n=g||(d||s?2*d+s:2); z.bain=n; z.main=n; z.tapis=1; z.torchon=2; (p.linenSkip||[]).forEach(k=>{ if(k in z) z[k]=0; }); return z;
 };
 
 /* ===== Prévenir le prestataire sur WhatsApp (gratuit, message pré-rempli) ===== */
