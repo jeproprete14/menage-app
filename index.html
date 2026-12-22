@@ -1114,48 +1114,59 @@ async function ljCreate(){
 }
 async function ljSetStatus(id,st){ try{ await db.collection('linenJobs').doc(id).update({status:st,doneAt:st==='fait'?Date.now():null}); }catch(e){ alert('Enregistrement impossible : '+(e.code||e.message)); } }
 async function ljDelete(id){ if(!confirm('Supprimer cette blanchisserie ?')) return; try{ await db.collection('linenJobs').doc(id).delete(); }catch(e){ alert('Suppression impossible : '+(e.code||e.message)); } }
+/* Linge d'un ménage : confié à une prestataire via t.linenProviderId, préparé via t.linenReady */
+function lwHas(t){ const n=lgNeed(t); return LG_ITEMS.some(([k])=>n[k]); }
+function lwItems(n){ return LG_ITEMS.filter(([k])=>n[k]).map(([k,l])=>n[k]+' '+(n[k]===1?l.replace(/^(Parure|Serviette|Torchon)s/,'$1'):l).split(' (')[0].toLowerCase()); }
+function lwChips(t){ return lwItems(lgNeed(t)).map(x=>'<span class="lg-chip" style="font-size:13px;padding:4px 10px">'+shEsc(x)+'</span>').join(''); }
+function lwDays(list, card){
+  const by={}; list.forEach(t=>(by[t.date]=by[t.date]||[]).push(t));
+  return Object.keys(by).sort().map(ds=>'<div class="lg-day">'+new Date(ds+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</div>'+by[ds].map(card).join('')).join('');
+}
+function lwCard(t, admin){
+  const has=lwHas(t); const who=admin&&t.linenProviderId?'Confié à '+provName(t.linenProviderId):'';
+  return '<div class="lg-card"'+(t.linenReady?' style="opacity:.7"':'')+'><div class="lg-row"><span class="lg-t">🏠 '+shEsc(ljTaskName(t))+'</span><span class="lg-s">'+(t.guests?shEsc(t.guests)+' pers.':'pers. ?')+'</span></div>'
+    +(has?'<div class="lg-chips">'+lwChips(t)+'</div>':'<p class="lg-note" style="margin:6px 0 0">Pas de linge pour ce logement</p>')
+    +(has&&!t.guests?'<p class="lg-note" style="margin:6px 0 0">Nombre de personnes inconnu : quantités à vérifier</p>':'')
+    +(has&&who?'<div class="lg-s" style="margin-top:6px">'+shEsc(who)+'</div>':'')
+    +(has?'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px"'+(t.linenReady?' checked':'')+' onchange="lwReady(\''+t.id+'\',this.checked)"> Linge prêt</label>':'')
+    +'</div>';
+}
+/* Côté prestataire : une carte par logement, toujours à jour avec le planning.
+   Les anciens envois groupés (linenJobs) restent visibles, découpés par logement. */
 function ljProviderSection(){
-  const me=S.session&&S.session.id; const mine=(S.linenJobs||[]).filter(j=>j.providerId===me && j.status!=='fait').sort((a,b)=>a.from.localeCompare(b.from));
+  const me=S.session&&S.session.id; const today=lgToday();
+  const jobs=(S.linenJobs||[]).filter(j=>j.providerId===me && j.status!=='fait');
+  const mine=S.tasks.filter(t=>t.date>=today && !t.archived && !['annule','fait','valide'].includes(t.status) && lwHas(t)
+    && (t.linenProviderId ? t.linenProviderId===me : jobs.some(j=>t.date>=j.from && t.date<=j.to)))
+    .sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
   if(!mine.length) return '';
-  return '<div class="section-title" style="font-size:17px">🧺 Blanchisserie ('+mine.length+')</div>'+mine.map(j=>ljCard(j,false)).join('');
+  const ready=mine.filter(t=>t.linenReady).length;
+  return '<div class="section-title" style="font-size:17px">🧺 Linge par logement ('+ready+'/'+mine.length+' prêt)</div>'+lwDays(mine, t=>lwCard(t,false))+'<div style="height:14px"></div>';
 }
 const _ljRenderProvider=renderProvider;
-renderProvider=function(){ ljInit(); return _ljRenderProvider().replace('<div class="content">','<div class="content">'+ljProviderSection()); };
+renderProvider=function(){ ljInit(); return _ljRenderProvider().replace('<div class="content">',()=>'<div class="content">'+ljProviderSection()); };
 
-/* ===== Linge de la semaine : écran unique simplifié ===== */
+/* ===== Linge de la semaine : un linge par logement ===== */
 function lwRange(){ const t=lgToday(); return [t, ljAddDays(t,6)]; }
 function lwList(){ const [a,b]=lwRange(); return ljRange(a,b); }
 async function lwReady(id,v){ try{ await db.collection('tasks').doc(id).update({linenReady:!!v}); }catch(e){ alert('Enregistrement impossible : '+(e.code||e.message)); } }
 async function lwSend(){
   const prov=(document.getElementById('lwProv')||{}).value; if(!prov){ alert('Choisis le prestataire.'); return; }
-  const [from,to]=lwRange(); const list=lwList().filter(t=>!LG_ITEMS.every(([k])=>!lgNeed(t)[k]));
-  if(!list.length){ alert('Pas de linge à prévoir cette semaine.'); return; }
-  const tot=lgSum(list);
-  const details=list.map(t=>({date:t.date,time:t.time||'',name:ljTaskName(t),guests:t.guests||null,need:lgNeed(t)}));
-  try{ await db.collection('linenJobs').add({providerId:prov,from,to,items:tot,details,note:'',status:'a_faire',createdAt:Date.now()}); }catch(e){ alert('Enregistrement impossible : '+(e.code||e.message)); return; }
-  const txt='Bonjour '+provName(prov)+' 👋\nLinge à préparer du '+ljFmt(from)+' au '+ljFmt(to)+' :\n\n'
-    +LG_ITEMS.filter(([k])=>tot[k]).map(([k,l])=>'• '+tot[k]+' '+l.split(' (')[0].toLowerCase()).join('\n')
-    +'\n\nPar logement :\n'+details.map(d=>'- '+ljFmt(d.date)+' · '+d.name+(d.guests?' ('+d.guests+' pers.)':'')).join('\n')
-    +'\n\nDétails dans l\'appli : '+APP_URL+'\n\nJ&E Propreté';
-  waOpen(prov,txt);
+  const list=lwList().filter(t=>lwHas(t) && !t.linenReady);
+  if(!list.length){ alert('Pas de linge à préparer cette semaine.'); return; }
+  try{ const b=db.batch(); list.forEach(t=>b.update(db.collection('tasks').doc(t.id),{linenProviderId:prov})); await b.commit(); }
+  catch(e){ alert('Enregistrement impossible : '+(e.code||e.message)); return; }
+  waOpen(prov,'Bonjour '+provName(prov)+' 👋\nVoici le linge à préparer, logement par logement :\n\n'
+    +list.map(t=>'🏠 '+ljTaskName(t)+' – '+ljFmt(t.date)+(t.guests?' ('+t.guests+' pers.)':'')+'\n'+lwItems(lgNeed(t)).map(x=>'• '+x).join('\n')).join('\n\n')
+    +'\n\nCochez « Linge prêt » pour chaque logement dans l\'appli : '+APP_URL+'\n\nJ&E Propreté');
 }
 function lwView(){
-  const list=lwList(); const [from,to]=lwRange();
-  const withLinen=list.filter(t=>!LG_ITEMS.every(([k])=>!lgNeed(t)[k]));
-  const tot=lgSum(list); const ready=withLinen.filter(t=>t.linenReady).length;
+  const withLinen=lwList().filter(lwHas); const ready=withLinen.filter(t=>t.linenReady).length;
   const provs=[...S.providers].filter(p=>p.active!==false).sort((a,b)=>a.name.localeCompare(b.name));
-  let h='<div class="lg-h">🧺 Linge de la semaine</div><p class="lg-note">Du '+shEsc(ljFmt(from))+' au '+shEsc(ljFmt(to))+' · calculé selon le nombre de personnes.</p>';
-  h+='<div class="lg-tot"><div class="lg-row"><b>Total : '+withLinen.length+' ménage(s) avec linge</b><span class="lg-s">'+ready+'/'+withLinen.length+' prêt(s)</span></div><div class="lg-chips">'+lgChips(tot)+'</div></div>';
-  const by={}; list.forEach(t=>(by[t.date]=by[t.date]||[]).push(t));
-  h+=Object.keys(by).map(ds=>'<div class="lg-day">'+new Date(ds+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+'</div>'+by[ds].map(t=>{
-    const n=lgNeed(t); const none=LG_ITEMS.every(([k])=>!n[k]);
-    return '<div class="lg-card"'+(t.linenReady?' style="opacity:.7"':'')+'><div class="lg-row"><span class="lg-t">'+shEsc(ljTaskName(t))+'</span><span class="lg-s">'+(t.guests?shEsc(t.guests)+' pers.':'pers. ?')+'</span></div>'
-      +'<div class="lg-chips">'+lgChips(n)+'</div>'
-      +(none?'':'<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px"'+(t.linenReady?' checked':'')+' onchange="lwReady(\''+t.id+'\',this.checked)"> Linge prêt</label>')
-      +'</div>';
-  }).join('')).join('')||'<div class="lg-empty">Aucun ménage dans les 7 prochains jours.</div>';
-  h+='<div class="lg-card" style="margin-top:14px"><label style="display:block;font-size:13px">Envoyer le linge de la semaine à<select id="lwProv" style="'+LJ_IN+'"><option value="">Choisir le prestataire…</option>'+provs.map(p=>'<option value="'+p.id+'">'+shEsc(p.name)+'</option>').join('')+'</select></label>'
-    +'<button class="lg-btn pri" style="width:100%;margin-top:10px;padding:12px" onclick="lwSend()"'+(withLinen.length?'':' disabled')+'>📲 Envoyer au prestataire</button></div>';
+  let h='<div class="lg-row"><div class="lg-h">🧺 Linge par logement</div><span class="lg-s">'+ready+'/'+withLinen.length+' prêt(s)</span></div><p class="lg-note">Les 7 prochains jours. Les logements sans linge à fournir ne sont pas affichés.</p>';
+  h+=lwDays(withLinen, t=>lwCard(t,true))||'<div class="lg-empty">Aucun linge à préparer dans les 7 prochains jours.</div>';
+  h+='<div class="lg-card" style="margin-top:14px"><label style="display:block;font-size:13px">Envoyer le linge, logement par logement, à<select id="lwProv" style="'+LJ_IN+'"><option value="">Choisir le prestataire…</option>'+provs.map(p=>'<option value="'+p.id+'">'+shEsc(p.name)+'</option>').join('')+'</select></label>'
+    +'<button class="lg-btn pri" style="width:100%;margin-top:10px;padding:12px" onclick="lwSend()"'+(withLinen.length>ready?'':' disabled')+'>📲 Envoyer au prestataire</button></div>';
   return h;
 }
 renderAdminLinen=function(){ lgInit(); ljInit(); return '<div class="lg-wrap">'+(S.lgErr?'<div class="lg-card lg-short">'+shEsc(S.lgErr)+'</div>':'')+lwView()+'</div>'; };
